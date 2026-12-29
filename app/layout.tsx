@@ -8,6 +8,7 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 export const metadata: Metadata = {
   title: "Sunny Modi — Frontend Developer",
   description: "Portfolio of Sunny Modi, a frontend developer building React.js and Next.js products, AI interfaces and SaaS platforms.",
+  icons: { icon: [{ url: "/brand-icon/svg", type: "image/svg+xml" }], apple: [{ url: "/brand-icon/apple", sizes: "180x180", type: "image/png" }] },
 };
 export const viewport: Viewport = { themeColor: "#0a0a0b", colorScheme: "dark" };
 
