@@ -55,7 +55,7 @@ export const DEFAULTS = {
         title: "Pocketways", tags: ["Next.js 16", "AI", "PWA"], year: "2026", art: "waves", image: "/projects/pocketways.webp",
         summary: "A budget-first trip planner that ranks 43+ destinations from 22 home cities by cost, travel time and season. Includes Waymate, a Groq-powered trip assistant, group trips with live voting and cost splitting, and an admin dashboard.",
         stack: "Next.js 16, React 19, TypeScript, Tailwind CSS, Drizzle ORM, Neon Postgres, Auth.js, Zustand, Groq, PWA",
-        metrics: [["AI", "Waymate trip assistant"], ["Live", "Group voting & splits"], ["PWA", "Installable + push"]],
+        metrics: [["Waymate", "AI trip planning assistant"], ["Multi-city", "Multi-stop route planning"], ["PWA", "Installable, with push alerts"]],
         links: [["Live site", "https://pocketways.vercel.app/"], ["GitHub", "https://github.com/sunnymodi291/pocketways"]],
       },
       {
