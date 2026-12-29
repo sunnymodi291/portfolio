@@ -1258,5 +1258,16 @@ img{pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.mnav--open{animation:none}}
 
 /* logo turned off in admin: keep header balanced */
-.nav--nologo{justify-content:center}
-@media(max-width:900px){.nav--nologo{justify-content:flex-end;padding-left:6px}}
+.nav--nologo{width:auto;max-width:calc(100% - 24px);justify-content:center;gap:0;padding:6px}
+.nav--nologo .nav__links{gap:4px}
+.nav--nologo .nav__links a{padding:9px 16px}
+@media(max-width:900px){
+  /* no logo on phones: a single floating menu button, top right (same size and position as with the logo, so the open "X" never moves) */
+  .nav--nologo,.nav--nologo.nav--open{left:auto;right:12px;top:10px;translate:none;width:auto;max-width:none;padding:6px;border-radius:999px;border:1px solid var(--glass-edge);
+    background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),rgba(14,14,16,.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 34px -14px rgba(0,0,0,.8)}
+}
+
+/* mobile menu: still scrollable on short screens, but no visible scrollbar strip beside the links */
+.mnav{scrollbar-width:none;-ms-overflow-style:none}
+.mnav::-webkit-scrollbar{display:none}

@@ -95,14 +95,25 @@ function Inner({ initial, storage }: { initial: Site; storage: "file" | "redis" 
   }, []);
   useEffect(() => { loadHistory(); }, [loadHistory]);
 
+  const siteRef = useRef(site); siteRef.current = site;
+  const inflight = useRef(false);
   const save = useCallback(async () => {
-    setBusy(true);
-    const res = await fetch("/api/admin/site", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(site) }).catch(() => null);
-    if (res?.status === 401) { window.location.href = "/admin/login"; return; }
-    const j = await res?.json().catch(() => null);
-    if (res?.ok && j?.site) { setSite(j.site); setSaved(JSON.stringify(j.site)); if (j.history) setHistory(j.history); setFrameKey((k) => k + 1); ui.toast("ok", "Saved — your live site is updated."); }
-    else ui.toast("err", j?.error ?? "Could not save. Check your connection and try again.");
-    setBusy(false);
+    if (inflight.current) return; // ignore double clicks / repeated Ctrl+S while a save is running
+    inflight.current = true; setBusy(true);
+    const sent = JSON.stringify(site);
+    try {
+      const res = await fetch("/api/admin/site", { method: "PUT", headers: { "Content-Type": "application/json" }, body: sent }).catch(() => null);
+      if (res?.status === 401) { window.location.href = "/admin/login"; return; }
+      const j = await res?.json().catch(() => null);
+      if (res?.ok && j?.site) {
+        setSaved(JSON.stringify(j.site));
+        // keep anything typed while the save was in flight; only adopt the server copy if nothing changed meanwhile
+        if (JSON.stringify(siteRef.current) === sent) setSite(j.site);
+        if (j.history) setHistory(j.history);
+        setFrameKey((k) => k + 1);
+        ui.toast("ok", "Saved — your live site is updated.");
+      } else ui.toast("err", j?.error ?? "Could not save. Check your connection and try again.");
+    } finally { inflight.current = false; setBusy(false); }
   }, [site, ui]);
 
   const discard = useCallback(async () => {
@@ -129,15 +140,35 @@ function Inner({ initial, storage }: { initial: Site; storage: "file" | "redis" 
   const go = (id: string) => { setTab(id); setNav(false); setPalette(false); scrollTo({ top: 0 }); };
   const setData = (key: string, v: J) => setSite((s) => ({ ...s, data: { ...s.data, [key]: v } as Site["data"] }));
 
+  async function removeVersion(h: Hist | "all") {
+    const all = h === "all";
+    if (!(await ui.confirm({
+      title: all ? "Delete all history?" : "Delete this version?",
+      body: all ? "Every saved version is removed and cannot be restored. Your live site and current content are not changed." : <>“{h.label}” is removed from history and cannot be restored. Your live site is not changed.</>,
+      confirm: all ? "Delete all" : "Delete version", tone: "danger",
+    }))) return;
+    if (inflight.current) return;
+    inflight.current = true; setBusy(true);
+    try {
+      const r = await fetch("/api/admin/history", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(all ? { all: true } : { id: h.id }) }).catch(() => null);
+      if (r?.status === 401) { window.location.href = "/admin/login"; return; }
+      const j = await r?.json().catch(() => null);
+      if (r?.ok && j?.history) { setHistory(j.history); setOpenHist(null); ui.toast("ok", all ? "History cleared." : "Version deleted."); }
+      else ui.toast("err", j?.error ?? "Could not delete.");
+    } finally { inflight.current = false; setBusy(false); }
+  }
+
   async function restore(h: Hist) {
     if (!(await ui.confirm({ title: "Restore this version?", body: <>“{h.label}” from {when(h.at)} goes live immediately.{dirty && <> <b>Your unsaved changes will be lost.</b></>} The restore is logged, so you can undo it.</>, confirm: "Restore version" }))) return;
-    setBusy(true);
-    const r = await fetch("/api/admin/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: h.id }) }).catch(() => null);
-    if (r?.status === 401) { window.location.href = "/admin/login"; return; }
-    const j = await r?.json().catch(() => null);
-    if (r?.ok && j?.site) { setSite(j.site); setSaved(JSON.stringify(j.site)); setHistory(j.history); setFrameKey((k) => k + 1); ui.toast("ok", "Version restored — your live site is updated."); }
-    else ui.toast("err", j?.error ?? "Could not restore that version.");
-    setBusy(false);
+    if (inflight.current) return;
+    inflight.current = true; setBusy(true);
+    try {
+      const r = await fetch("/api/admin/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: h.id }) }).catch(() => null);
+      if (r?.status === 401) { window.location.href = "/admin/login"; return; }
+      const j = await r?.json().catch(() => null);
+      if (r?.ok && j?.site) { setSite(j.site); setSaved(JSON.stringify(j.site)); setHistory(j.history); setFrameKey((k) => k + 1); ui.toast("ok", "Version restored — your live site is updated."); }
+      else ui.toast("err", j?.error ?? "Could not restore that version.");
+    } finally { inflight.current = false; setBusy(false); }
   }
 
   function exportJson() {
@@ -294,6 +325,8 @@ function Inner({ initial, storage }: { initial: Site; storage: "file" | "redis" 
               {history === null ? <p className="muted">Loading…</p> : history.length === 0 ? (
                 <div className="empty"><span><Icon n="history" size={22} /></span><p>No saves yet. Your first save creates the first entry.</p></div>
               ) : (
+                <>
+                <div className="hist__top"><span>{history.length} saved version{history.length === 1 ? "" : "s"}</span><button className="btn btn--sm btn--danger" disabled={busy} onClick={() => removeVersion("all")}><Icon n="trash" size={15} />Delete all</button></div>
                 <div className="hist__days">
                   {dayGroups(history).map((g) => (
                     <div className="hist__day" key={g.day}>
@@ -311,7 +344,7 @@ function Inner({ initial, storage }: { initial: Site; storage: "file" | "redis" 
                                 <small>{new Date(h.at).toLocaleTimeString(undefined, { timeStyle: "short" })} · {ago(h.at)}</small>
                                 {h.changes && h.changes.length > 0 && <button className="hist__more" aria-expanded={openHist === h.id} onClick={() => setOpenHist(openHist === h.id ? null : h.id)}><Icon n="chevronDown" size={14} />{openHist === h.id ? "Hide details" : "Show what changed"}</button>}
               </div>
-                              {live ? <span className="badge">Live now</span> : <button className="btn btn--sm" disabled={busy} onClick={() => restore(h)}><Icon n="restore" size={15} />Restore</button>}
+                              <div className="hist__act">{live ? <span className="badge">Live now</span> : <button className="btn btn--sm" disabled={busy} onClick={() => restore(h)}><Icon n="restore" size={15} />Restore</button>}<button className="ibtn ibtn--sm hist__del" aria-label="Delete this version" title="Delete this version" disabled={busy} onClick={() => removeVersion(h)}><Icon n="trash" size={16} /></button></div>
                               {openHist === h.id && h.changes && <div className="hist__detail"><ChangeList changes={h.changes} /></div>}
                             </li>
                           );
@@ -320,6 +353,7 @@ function Inner({ initial, storage }: { initial: Site; storage: "file" | "redis" 
                     </div>
                   ))}
                 </div>
+                </>
               )}
               <p className="note"><Icon n="info" size={15} />The last 30 saves are kept. Restoring is logged too, so you can always go back again.</p>
             </section>

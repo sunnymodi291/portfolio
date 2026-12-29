@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { guard } from "@/lib/server/guard";
-import { addHistory, listHistory, readSite, usingRedis, writeSite } from "@/lib/server/content";
+import { readSite, saveWithHistory, usingRedis } from "@/lib/server/content";
 import { diffDetailed, diffSummary, normalizeSite } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -23,12 +23,10 @@ export async function PUT(req: Request) {
   } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
 
   const site = normalizeSite(body); // enforces the exact content shape
+  let history;
   try {
-    const prev = await readSite();
-    if (!(await listHistory()).length) await addHistory(prev, "Original version (before your first edit)");
-    await writeSite(site);
-    await addHistory(site, diffSummary(prev, site), diffDetailed(prev, site));
+    ({ history } = await saveWithHistory(site, (prev) => ({ label: diffSummary(prev, site), changes: diffDetailed(prev, site) })));
   } catch (e) { return NextResponse.json({ error: (e as Error).message || "Could not save" }, { status: 500 }); }
   revalidatePath("/");
-  return NextResponse.json({ site, history: await listHistory() });
+  return NextResponse.json({ site, history });
 }

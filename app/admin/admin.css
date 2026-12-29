@@ -534,3 +534,17 @@ button.state:hover{background:rgba(255,194,71,.18)}.adm button.state{color:var(-
 }
 @media(max-width:360px){.adm .stats .stat,.adm .stats .stat:nth-child(n+4){grid-column:span 3!important}}
 @media(max-width:900px){.adm .facts>.fact:nth-child(3){grid-column:1/-1;border-top:1px solid var(--line)!important;border-bottom:0}}
+
+/* ---- history: delete ---- */
+.hist__top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px 14px;margin-bottom:6px;border-bottom:1px solid var(--line);color:var(--mut);font-size:13px}
+.hist__act{display:flex;align-items:center;gap:6px;align-self:start}
+.adm .hist__del{width:34px;height:34px;border-radius:10px;background:transparent;border:1px solid transparent;color:var(--mut);display:inline-grid;place-items:center;opacity:.75;transition:background .15s,color .15s,border-color .15s,opacity .15s}
+.hist__list li:hover .hist__del,.adm .hist__del:focus-visible{opacity:1;border-color:var(--line)}
+.adm .hist__del:hover{background:rgba(255,107,90,.12);color:#ff6b5a;border-color:rgba(255,107,90,.45)}
+.adm .hist__del:disabled{opacity:.35;pointer-events:none}
+.adm .hist__top .btn--danger{color:#ff6b5a}
+@media(max-width:900px){.hist__act{flex-direction:column-reverse;align-items:flex-end}.adm .hist__del{opacity:1;border-color:var(--line)}}
+@media(max-width:900px){
+  .hist__list li .hist__act{grid-column:2;justify-self:start;flex-direction:row;align-items:center;margin-top:4px}
+  .hist__list li .hist__act .btn,.hist__list li .hist__act .badge{grid-column:auto;margin-top:0}
+}
